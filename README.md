@@ -197,6 +197,9 @@ processes    = 1             # pushseg processes per node on its links (1 to 16)
   same value on all nodes, and load `ntb_seg` with the same `seg_size` on all.
   More than one needs as many doorbells and an `ntb_seg` that gives every open
   file every event (ntb-lab v0.1.0 or later; several links: v0.2.0 or later).
+- What the backend keeps in NTB memory and how nodes use it is specified in
+  [docs/ntb-protocol.md](docs/ntb-protocol.md), so another implementation
+  (another OS, bare metal, an FPGA) can be a node on the same links.
 - On a window that is trapped MMIO rather than mapped memory (qemu-ntb without
   `fast-mw`, or `ntbd`), set `dma_threshold = 0`: `memcpy` into trapped MMIO does not
   work there, DMA does.
