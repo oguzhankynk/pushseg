@@ -167,17 +167,17 @@ event_maxmsg = 8             # pending notifications per process
 
 ```ini
 [links]
-0-1 = ntb                    # the two nodes on the NTB link
+0-1 = ntb                    # nodes joined by NTB links (or: default = ntb)
 
 [backend.ntb]
-device       = /dev/ntb_seg0 # this node's end of the link
+devices      = /dev/ntb_seg* # this node's ends of its links (default); or device = <one>
 dma_threshold = 65536        # writes of at least this size use the NTB's DMA engine
 interrupt_timeout_ms = 5000  # how long a notify waits for room in the peer's mailbox
 start_timeout_ms = 30000     # how long start-up waits for the link to come up once
-processes    = 1             # pushseg processes per node on this link (1 to 16)
+processes    = 1             # pushseg processes per node on its links (1 to 16)
 ```
 
-- Needs [`ntb_seg`](https://github.com/oguzhankynk/ntb-lab) on both hosts: a small
+- Needs [`ntb_seg`](https://github.com/oguzhankynk/ntb-lab) on every host: a small
   kernel module on top of the Linux NTB API, so any NTB hardware with a Linux driver
   works. Load it with a segment size that holds all segments of the node
   (`insmod ntb_seg.ko seg_size=4194304`; at most the memory window size).
@@ -185,12 +185,18 @@ processes    = 1             # pushseg processes per node on this link (1 to 16)
   ntb-lab's `tests/t-pushseg.sh` runs `pushseg_pingpong` between them.
 - Writes are plain stores into the mapped window; notifications are queued in a
   mailbox in the owner's memory, then a doorbell rings, so none is lost.
-- Up to `processes` processes per node share the link. Each takes a partition of
+- A node can have several links, one per peer node (a mesh, or an NTB switch
+  that gives one device per peer). The backend uses every device in `devices` and
+  finds out by itself which node is behind which link. Load `ntb_seg` with
+  `shared_local=1` then, so all devices share one local segment and every peer
+  writes into the same memory; a link that goes down affects only its peer.
+  ntb-lab's `tests/t-mesh-pushseg.sh` runs this on three VMs.
+- Up to `processes` processes per node share the links. Each takes a partition of
   the node's segment (and of the DMA staging buffer) through a lock file in
   `lock_dir` (default `/tmp`); a process beyond that fails with `kExists`. Set the
-  same value on both nodes, and load `ntb_seg` with the same `seg_size` on both.
+  same value on all nodes, and load `ntb_seg` with the same `seg_size` on all.
   More than one needs as many doorbells and an `ntb_seg` that gives every open
-  file every event (ntb-lab v0.1.0 or later).
+  file every event (ntb-lab v0.1.0 or later; several links: v0.2.0 or later).
 - On a window that is trapped MMIO rather than mapped memory (qemu-ntb without
   `fast-mw`, or `ntbd`), set `dma_threshold = 0`: `memcpy` into trapped MMIO does not
   work there, DMA does.
