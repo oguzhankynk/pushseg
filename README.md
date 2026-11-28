@@ -43,7 +43,7 @@ PCIe latency.
 include(FetchContent)
 FetchContent_Declare(pushseg
   GIT_REPOSITORY https://github.com/oguzhankynk/pushseg.git
-  GIT_TAG v0.3.0)
+  GIT_TAG v0.4.0)
 FetchContent_MakeAvailable(pushseg)
 target_link_libraries(myapp PRIVATE pushseg::pushseg)
 ```
